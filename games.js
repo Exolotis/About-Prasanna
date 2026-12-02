@@ -148,7 +148,7 @@
     clearInterval(W.tm); wd.querySelector('.wdt').textContent = '0:00';
     const done = !practice && store.get('wd-' + day); if (done) { W.done = true; wmsg.textContent = 'You played today' + (done === 'x' ? '. Tomorrow brings a new word.' : ': ' + done + '. New word tomorrow.'); const E = wd.querySelector('.wdend'); E.innerHTML = '<button type="button" class="sdnew">Practice with a random word</button>'; E.firstChild.onclick = () => wStart(true); } };
   const cell = (r, c) => wg.children[r * 5 + c];
-  let DICT = null; const loadDict = () => { if (DICT) return; DICT = fetch('/words5.txt').then(r => r.ok ? r.text() : '').then(t => { const set = new Set(t.split(/s+/).filter(Boolean)); WORDS.forEach(w => set.add(w)); DICT = set.size > 1000 ? set : 'off'; }).catch(() => { DICT = 'off'; }); };
+  let DICT = null; const loadDict = () => { if (DICT) return; DICT = fetch('/words5.txt').then(r => r.ok ? r.text() : '').then(t => { const set = new Set(t.split(/\s+/).filter(Boolean)); WORDS.forEach(w => set.add(w)); DICT = set.size > 1000 ? set : 'off'; }).catch(() => { DICT = 'off'; }); };
   const wKey = k => { if (W.done || !W.ans) return;
     if (!W.t0 && /^[a-z]$/i.test(k)) { W.t0 = Date.now(); W.tm = setInterval(() => { wd.querySelector('.wdt').textContent = fmt(Math.round((Date.now() - W.t0) / 1000)); }, 1000); }
     if (/^[a-z]$/i.test(k) && W.col < 5) { const c = cell(W.row, W.col++); c.textContent = k.toLowerCase(); c.className = 'f'; return; }
