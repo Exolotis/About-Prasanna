@@ -416,9 +416,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 /* Writing */
 #writing[hidden],#gallery[hidden]{display:none}
-.trydw{display:inline-flex;align-items:center;gap:8px;margin-top:36px;font:500 14px var(--f);color:var(--mute);background:none;border:0;cursor:pointer;padding:0}
-.trydw span{color:var(--ink);border-bottom:1px solid rgba(255,255,255,.35);padding-bottom:1px;transition:border-color .2s}
-.trydw:hover span{border-color:#fff}
+.trydw{box-sizing:border-box;display:flex;align-items:center;gap:18px;width:100%;max-width:640px;margin-top:40px;padding:14px 16px 14px 14px;text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:22px;cursor:pointer;transition:border-color .2s,transform .2s}
+.trydw:hover{border-color:rgba(255,255,255,.22);transform:translateY(-1px)}
+.trydw img{border-radius:13px;flex:none;box-shadow:0 6px 20px rgba(100,130,255,.25)}
+.dwt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.dwt b{font-size:16px;font-weight:600;color:var(--ink)}.dwt em{font-style:normal;font-size:14px;line-height:1.45;color:var(--mute)}
+.dwgo{flex:none;background:#f5f5f7;color:#000;font-weight:600;font-size:14px;border-radius:999px;padding:9px 18px}
+@media(max-width:600px){.trydw{flex-wrap:wrap}.dwgo{width:100%;text-align:center}}
 .dwov{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:dwfade .3s ease}
 .dwov[hidden]{display:none}
 @keyframes dwfade{from{opacity:0}}
@@ -855,7 +858,7 @@ footer.pf .wrap{position:relative;z-index:2}
 <u>}</u></pre></div></div>
       </a>
     </div>
-    <button type="button" class="trydw" id="trydw">Wanna try my widget? <span>Have a look</span></button>
+    <button type="button" class="trydw" id="trydw"><img src="/widget/icon-192.png" alt="" width="52" height="52"><span class="dwt"><b>Day, a free widget for your desktop</b><em>The time, today's weather, a focus timer and your to-do list, on a card that changes with the sky.</em></span><span class="dwgo">Try it</span></button>
   </div>
 </section>
 
