@@ -109,7 +109,7 @@ li.done span{color:var(--mute);text-decoration:line-through;text-decoration-colo
 li:hover .del,.del:focus{opacity:1}
 .del:hover{background:var(--fill2);color:var(--ink)}
 .empty{font-size:13px;color:var(--mute);padding:6px 2px}
-.clear{font-size:12px;font-weight:600;color:var(--mute)}
+.clear{font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap}
 .clear:hover{color:var(--ink)}
 .foot{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mute)}
 .themes{display:flex;gap:7px}
@@ -125,6 +125,15 @@ li span{overflow-wrap:anywhere}
 .ghost[aria-disabled=true]{opacity:.45;pointer-events:none}
 .wx{cursor:default}.wx.can{cursor:pointer}
 .wxload{font-size:12px;color:var(--mute)}
+.cityf input{width:128px;border:0;outline:none;background:var(--fill);border-radius:10px;padding:7px 10px;font-size:13px;color:var(--ink);text-align:right}
+.cityf input::placeholder{color:var(--mute)}
+/* the desktop app (Windows and Mac): just the card on your wallpaper, drag it by its edges */
+.desk body{background:transparent;padding:14px;display:block}
+.desk body::before,.desk body::after{display:none}
+.desk .card{max-width:none;-webkit-app-region:drag;background:var(--sky);background-color:var(--bg);border-color:rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+.desk[data-sky=night] .card{background:radial-gradient(70% 45% at 50% 108%,rgba(110,150,255,.42),transparent 70%),radial-gradient(circle at 60% 9%,#f4f2e8 0 2.2%,rgba(220,230,255,.28) 4%,rgba(220,230,255,.06) 12%,transparent 24%),linear-gradient(#05070d,#0f1a3a 60%,#1d3470)}
+.desk[data-sky=day] .card{background:radial-gradient(circle at 60% 8%,#fff6d6 0 5%,rgba(255,224,150,.6) 11%,rgba(255,224,150,.15) 24%,transparent 40%),linear-gradient(#3a84d4,#60a0e0 55%,#96caf2)}
+.desk button,.desk input,.desk form,.desk ul,.desk .seg,.desk .edit,.desk .wx{-webkit-app-region:no-drag}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(hover:none){.del{opacity:1}}
 </style>
@@ -169,7 +178,10 @@ li span{overflow-wrap:anywhere}
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const DEMO = /[?&]demo=1/.test(location.search);
+  // the desktop app (Tauri) adds window.__TAURI__; it gives the page a way to size its window
+  if (window.__TAURI__ && !window.desk) window.desk = { resize: h => window.__TAURI__.window.getCurrentWindow().setSize(new window.__TAURI__.dpi.LogicalSize(428, h)) };
+  const DEMO = /[?&]demo=1/.test(location.search), DESK = !!window.desk;
+  if (DESK) { document.documentElement.classList.add('desk'); const n = document.querySelector('#wx .wxs'); if (n) n.textContent = 'Add your city'; }
   const MEM = { sky: 'night', noinstall: true, mode: 'focus', end: 0, left: 17 * 60 + 48, done: { d: new Date().toDateString(), n: 3 },
     tasks: [{ text: 'Morning run', done: true }, { text: 'Finish the report', done: false }, { text: 'Call home', done: false }],
     wx: { at: Date.now(), w: { t: 24, code: 1, day: 1, hi: 29, lo: 19, rain: 0, city: '' } } };
@@ -197,11 +209,11 @@ li span{overflow-wrap:anywhere}
   paint(); setInterval(paint, 60000);   // Auto moves to the next sky on the hour it changes
 
   /* ---------- install as an app ---------- */
-  if (!DEMO && 'serviceWorker' in navigator) navigator.serviceWorker.register('/widget/sw.js', { scope: '/widget/' }).catch(() => {});
+  if (!DEMO && !DESK && 'serviceWorker' in navigator) navigator.serviceWorker.register('/widget/sw.js', { scope: '/widget/' }).catch(() => {});
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if (standalone && !store.get('sized')) { try { window.resizeTo(420, 760); store.set('sized', true); } catch (e) {} }   // a neat widget-sized window the first time
   let promptEvent = null;
-  const showInstall = text => { if (DEMO || standalone || store.get('noinstall')) return; if (text) { $('installtext').textContent = text; $('installbtn').hidden = true; } $('install').hidden = false; };
+  const showInstall = text => { if (DEMO || DESK || standalone || store.get('noinstall')) return; if (text) { $('installtext').textContent = text; $('installbtn').hidden = true; } $('install').hidden = false; };
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptEvent = e; showInstall(); });
   $('installbtn').onclick = async () => { if (!promptEvent) return; promptEvent.prompt(); await promptEvent.userChoice; promptEvent = null; $('install').hidden = true; };
   $('installx').onclick = () => { $('install').hidden = true; store.set('noinstall', true); };
@@ -242,19 +254,32 @@ li span{overflow-wrap:anywhere}
     const w = { t: j.current.temperature_2m, code: j.current.weather_code, day: j.current.is_day, hi: j.daily.temperature_2m_max[0], lo: j.daily.temperature_2m_min[0], rain: j.daily.precipitation_probability_max[0] || 0, city };
     store.set('wx', { at: Date.now(), w }); drawWx(w); $('wx').classList.add('can'); $('wx').title = 'Tap to update your location';
   }
+  function askCity(note) {
+    $('wx').classList.remove('can');
+    $('wx').innerHTML = '<form class="cityf" id="cityf"><input id="cityi" maxlength="60" placeholder="Your city" autocomplete="off" aria-label="Your city"></form><span class="wxs">' + (note || 'For the weather') + '</span>';
+    const i = $('cityi'); i.focus();
+    $('cityf').onsubmit = async e => {
+      e.preventDefault(); const q = i.value.trim(); if (!q) return; i.disabled = true;
+      try {
+        const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=' + encodeURIComponent(q))).json(), r = g.results && g.results[0];
+        if (!r) { i.disabled = false; i.value = ''; i.placeholder = 'Not found, try again'; return; }
+        store.set('loc', { lat: +r.latitude.toFixed(2), lon: +r.longitude.toFixed(2) }); store.set('city', r.name); refresh();
+      } catch (err) { i.disabled = false; i.placeholder = 'Offline, try later'; }
+    };
+  }
   function locate() {
-    if (!navigator.geolocation) return;
+    if (DESK || !navigator.geolocation) return askCity();
     if ($('wxbtn')) $('wxbtn').textContent = 'Finding you…';
     navigator.geolocation.getCurrentPosition(p => { store.set('loc', { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }); refresh(); },
-      () => { if ($('wxbtn')) $('wxbtn').textContent = 'Location blocked'; }, { timeout: 10000, maximumAge: 3600000 });
+      () => askCity('Location is off, type your city'), { timeout: 10000, maximumAge: 3600000 });
   }
   // tap the weather any time to update your location
-  $('wx').onclick = e => { if (e.target.closest('#wxbtn') || $('wx').classList.contains('can')) locate(); };
+  $('wx').onclick = e => { if (e.target.closest('#wxbtn') || ($('wx').classList.contains('can') && !e.target.closest('form'))) locate(); };
   const cached = store.get('wx');
   let loc = store.get('loc');
   if (cached) drawWx(cached.w);                                   // last known weather straight away, even offline
   else if (loc) $('wx').innerHTML = '<span class="wxload">Loading weather…</span>';
-  const refresh = () => { if (DEMO) return; loc = store.get('loc'); if (loc) loadWx(loc.lat, loc.lon).catch(() => { if (!store.get('wx')) $('wx').innerHTML = '<button class="wxbtn" id="wxbtn" type="button">Retry weather</button>'; }); };
+  const refresh = () => { if (DEMO) return; loc = store.get('loc'); if (loc) loadWx(loc.lat, loc.lon, store.get('city')).catch(() => { if (!store.get('wx')) $('wx').innerHTML = '<button class="wxbtn" id="wxbtn" type="button">Retry weather</button>'; }); };
   if (loc && (!cached || Date.now() - cached.at > 30 * 60000)) refresh();
   setInterval(refresh, 30 * 60000);
 
@@ -276,7 +301,7 @@ li span{overflow-wrap:anywhere}
     $('go').textContent = end ? 'Pause' : s < len * 60 ? 'Resume' : 'Start';
     newDay();
     $('reset').setAttribute('aria-disabled', !end && s >= len * 60);
-    $('sessions').textContent = done.n ? done.n + (done.n === 1 ? ' focus session today' : ' focus sessions today') : 'No focus sessions yet today';
+    $('sessions').textContent = done.n ? done.n + (done.n === 1 ? ' session today' : ' sessions today') : 'No sessions yet';
     document.querySelectorAll('.seg button').forEach(b => { b.textContent = NAME[b.dataset.k] + ' ' + mins[b.dataset.k]; b.setAttribute('aria-pressed', b.dataset.k === mode); });
     document.title = end ? $('clock').textContent + ' · Day' : 'Day';
     if (end && s === 0) finish();
@@ -339,6 +364,8 @@ li span{overflow-wrap:anywhere}
   $('add').onsubmit = e => { e.preventDefault(); const v = $('task').value.trim(); if (!v) return; tasks.push({ text: v, done: false }); $('task').value = ''; $('add').classList.remove('has'); save(); };
   $('clear').onclick = () => { tasks = tasks.filter(t => !t.done); save(); };
   drawTasks();
+  if (DESK) ['.card', '.card > section.row', '#date', '#time', '.foot'].forEach(q => document.querySelectorAll(q).forEach(el => el.setAttribute('data-tauri-drag-region', '')));   // drag the card by its empty space
+  if (DESK) new ResizeObserver(() => window.desk.resize(Math.ceil(document.querySelector('.card').getBoundingClientRect().height) + 28)).observe(document.querySelector('.card'));
 
   /* ---------- demo: a short loop for the preview on prasanna.lol ---------- */
   if (DEMO) {
