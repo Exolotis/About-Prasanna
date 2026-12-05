@@ -18,6 +18,7 @@
     });
     $('[data-k=total]').textContent = fmt(g.total);
     $('[data-k=repos]').textContent = fmt(g.repos);
+    if (g.all) { $('[data-k=repolabel]').textContent = 'repos, private ones too'; const note = box.querySelector('.ghnote'); if (note) note.hidden = true; }
     $('[data-k=best]').textContent = fmt(g.best);
     $('[data-k=streak]').textContent = fmt(g.streak);
     $('[data-k=langs]').textContent = (g.languages || []).join(', ') || 'Mostly private';

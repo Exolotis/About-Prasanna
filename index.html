@@ -976,12 +976,12 @@ footer.pf .wrap{position:relative;z-index:2}
     <div class="ghcard rv">
       <div class="ghstats">
         <div><b data-k="total">0</b><span>contributions this year</span></div>
-        <div><b data-k="repos">0</b><span>public repos</span></div>
+        <div><b data-k="repos">0</b><span data-k="repolabel">public repos</span></div>
         <div><b data-k="best">0</b><span>best run of days</span></div>
         <div><b data-k="streak">0</b><span>days in a row now</span></div>
       </div>
       <div class="ghgrid" aria-label="Contributions over the last year"></div>
-      <div class="ghfoot"><span data-k="last"></span><span>Mostly <span data-k="langs"></span>. Most of my work lives in private repos.</span><a href="https://github.com/Exolotis" target="_blank" rel="noopener">github.com/Exolotis</a></div>
+      <div class="ghfoot"><span data-k="last"></span><span>Mostly <span data-k="langs"></span>.<span class="ghnote"> Most of my work lives in private repos.</span></span><a href="https://github.com/Exolotis" target="_blank" rel="noopener">github.com/Exolotis</a></div>
     </div>
   </div>
 </section>
@@ -1225,7 +1225,7 @@ if (location.hash) { const t = document.getElementById(location.hash.slice(1)); 
 <script src="/board-games.js" defer></script>
 <script src="/mgr.js" defer></script>
 <script src="/games.js?v=2" defer></script>
-<script src="/gh.js" defer></script>
+<script src="/gh.js?v=2" defer></script>
 <script src="/nav-menu.js" defer></script>
 <script src="/hobbies.js" defer></script>
 <script>/* API card: type the command, then show the reply, each time the card comes into view */

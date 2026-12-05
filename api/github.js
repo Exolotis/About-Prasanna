@@ -18,6 +18,26 @@ async function calendar() {
   return { total, days };
 }
 
+// the whole account, public and private, through GitHub's GraphQL API (only when a token is set)
+async function everything() {
+  const q = `{ viewer {
+    contributionsCollection { contributionCalendar { totalContributions weeks { contributionDays { date contributionCount contributionLevel } } } }
+    repositories(first: 100, ownerAffiliations: OWNER, orderBy: {field: PUSHED_AT, direction: DESC}) { totalCount nodes { name isPrivate pushedAt primaryLanguage { name } } } } }`;
+  const r = await fetch('https://api.github.com/graphql', { method: 'POST', headers: { ...GH, Authorization: 'Bearer ' + process.env.GITHUB_TOKEN }, body: JSON.stringify({ query: q }) });
+  const v = (await r.json()).data.viewer, cal = v.contributionsCollection.contributionCalendar;
+  const LEVEL = { NONE: 0, FIRST_QUARTILE: 1, SECOND_QUARTILE: 2, THIRD_QUARTILE: 3, FOURTH_QUARTILE: 4 };
+  const days = cal.weeks.flatMap(w => w.contributionDays).map(d => [d.date, LEVEL[d.contributionLevel] || 0, d.contributionCount]);
+  let best = 0, run = 0; days.forEach(d => { run = d[2] > 0 ? run + 1 : 0; best = Math.max(best, run); });
+  let now = 0; for (let i = days.length - 1; i >= 0; i--) { if (days[i][2] > 0) now++; else if (i < days.length - 1 || now > 0) break; }
+  const langs = {}; v.repositories.nodes.forEach(n => { if (n.primaryLanguage) langs[n.primaryLanguage.name] = (langs[n.primaryLanguage.name] || 0) + 1; });
+  const top = v.repositories.nodes[0];
+  return {
+    total: cal.totalContributions, days, streak: now, best, repos: v.repositories.totalCount, all: true,
+    languages: Object.entries(langs).sort((a, b) => b[1] - a[1]).slice(0, 4).map(l => l[0]),
+    last: top ? { repo: top.isPrivate ? 'a private repo' : top.name, at: top.pushedAt } : null
+  };
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   const send = (body, seconds) => { res.setHeader('Cache-Control', 'public, s-maxage=' + seconds + ', stale-while-revalidate=86400'); res.end(JSON.stringify(body)); };
@@ -34,13 +54,17 @@ module.exports = async (req, res) => {
     // longest run of days in a row with at least one contribution, and the run going on now
     let best = 0, run = 0; cal.days.forEach(d => { run = d[2] > 0 || d[1] > 0 ? run + 1 : 0; best = Math.max(best, run); });
     let now = 0; for (let i = cal.days.length - 1; i >= 0; i--) { const on = cal.days[i][2] > 0 || cal.days[i][1] > 0; if (on) now++; else if (i < cal.days.length - 1 || now > 0) break; }
-    send({
+    const out = {
       user: USER, url: 'https://github.com/' + USER,
       total: cal.total, days: cal.days, streak: now, best,
       repos: user.public_repos || own.length, followers: user.followers || 0,
       stars: own.reduce((s, r) => s + (r.stargazers_count || 0), 0),
       languages: Object.entries(langs).sort((a, b) => b[1] - a[1]).slice(0, 4).map(l => l[0]),
       last: push ? { repo: push.repo.name.replace(USER + '/', ''), at: push.created_at } : null
-    }, 3600);
+    };
+    // With a read-only GITHUB_TOKEN set in Vercel, count the whole account, private repos too.
+    // Private repo names are never shown: they appear only as "a private repo".
+    if (process.env.GITHUB_TOKEN) Object.assign(out, await everything().catch(() => ({})));
+    send(out, 3600);
   } catch (e) { send({ none: true }, 300); }
 };
