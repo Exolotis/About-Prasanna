@@ -33,6 +33,8 @@
   --btn:#ffffff;--btnink:#1f5fae;--g1:#FFF7DA;--g2:#FFD66B;--g3:#FFE9A6;--g4:#FFFFFF;--stars:0;--shadow:0 1px 1px rgba(0,0,0,.08),0 24px 60px rgba(10,50,110,.35)}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
+.demo body{pointer-events:none;user-select:none}
+.demo body::before{transition:none}
 .install{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);background:var(--card);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--edge);border-radius:999px;padding:6px 6px 6px 16px;box-shadow:var(--shadow);font-size:13px;color:var(--ink2);animation:in .4s ease}
 .install button{font-size:13px;font-weight:600;color:var(--btnink);background:var(--btn);border-radius:999px;padding:7px 14px;white-space:nowrap}
 .install .x{background:none;color:var(--mute);padding:7px 8px}
@@ -43,7 +45,7 @@ body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 body{background:var(--bg);color:var(--ink);font:15px/1.35 'Albert Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;display:grid;place-items:center;padding:16px}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
-.card{position:relative;isolation:isolate;width:100%;max-width:380px;background:var(--card);backdrop-filter:saturate(180%) blur(30px);-webkit-backdrop-filter:saturate(180%) blur(30px);border:1px solid rgba(255,255,255,.22);border-radius:30px;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.25);padding:22px 22px 18px;display:flex;flex-direction:column;gap:18px}
+.card{transition:background-color .8s,color .8s,border-color .8s;position:relative;isolation:isolate;width:100%;max-width:380px;background:var(--card);backdrop-filter:saturate(180%) blur(30px);-webkit-backdrop-filter:saturate(180%) blur(30px);border:1px solid rgba(255,255,255,.22);border-radius:30px;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.25);padding:22px 22px 18px;display:flex;flex-direction:column;gap:18px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .label{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--mute)}
 .hr{height:1px;background:var(--edge)}
@@ -167,7 +169,12 @@ li span{overflow-wrap:anywhere}
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const store = { get: (k, d) => { try { const v = localStorage.getItem('day.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('day.' + k, JSON.stringify(v)); } catch (e) {} } };
+  const DEMO = /[?&]demo=1/.test(location.search);
+  const MEM = { sky: 'night', noinstall: true, mode: 'focus', end: 0, left: 17 * 60 + 48, done: { d: new Date().toDateString(), n: 3 },
+    tasks: [{ text: 'Morning run', done: true }, { text: 'Finish the report', done: false }, { text: 'Call home', done: false }],
+    wx: { at: Date.now(), w: { t: 24, code: 1, day: 1, hi: 29, lo: 19, rain: 0, city: '' } } };
+  const real = { get: (k, d) => { try { const v = localStorage.getItem('day.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('day.' + k, JSON.stringify(v)); } catch (e) {} } };
+  const store = DEMO ? { get: (k, d) => k in MEM ? MEM[k] : d, set: (k, v) => { MEM[k] = v; } } : real;
 
 
   /* ---------- skies: Auto follows the time of day, like api.moluscca.com ---------- */
@@ -190,11 +197,11 @@ li span{overflow-wrap:anywhere}
   paint(); setInterval(paint, 60000);   // Auto moves to the next sky on the hour it changes
 
   /* ---------- install as an app ---------- */
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/widget/sw.js', { scope: '/widget/' }).catch(() => {});
+  if (!DEMO && 'serviceWorker' in navigator) navigator.serviceWorker.register('/widget/sw.js', { scope: '/widget/' }).catch(() => {});
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if (standalone && !store.get('sized')) { try { window.resizeTo(420, 760); store.set('sized', true); } catch (e) {} }   // a neat widget-sized window the first time
   let promptEvent = null;
-  const showInstall = text => { if (standalone || store.get('noinstall')) return; if (text) { $('installtext').textContent = text; $('installbtn').hidden = true; } $('install').hidden = false; };
+  const showInstall = text => { if (DEMO || standalone || store.get('noinstall')) return; if (text) { $('installtext').textContent = text; $('installbtn').hidden = true; } $('install').hidden = false; };
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptEvent = e; showInstall(); });
   $('installbtn').onclick = async () => { if (!promptEvent) return; promptEvent.prompt(); await promptEvent.userChoice; promptEvent = null; $('install').hidden = true; };
   $('installx').onclick = () => { $('install').hidden = true; store.set('noinstall', true); };
@@ -247,7 +254,7 @@ li span{overflow-wrap:anywhere}
   let loc = store.get('loc');
   if (cached) drawWx(cached.w);                                   // last known weather straight away, even offline
   else if (loc) $('wx').innerHTML = '<span class="wxload">Loading weather…</span>';
-  const refresh = () => { loc = store.get('loc'); if (loc) loadWx(loc.lat, loc.lon).catch(() => { if (!store.get('wx')) $('wx').innerHTML = '<button class="wxbtn" id="wxbtn" type="button">Retry weather</button>'; }); };
+  const refresh = () => { if (DEMO) return; loc = store.get('loc'); if (loc) loadWx(loc.lat, loc.lon).catch(() => { if (!store.get('wx')) $('wx').innerHTML = '<button class="wxbtn" id="wxbtn" type="button">Retry weather</button>'; }); };
   if (loc && (!cached || Date.now() - cached.at > 30 * 60000)) refresh();
   setInterval(refresh, 30 * 60000);
 
@@ -279,14 +286,14 @@ li span{overflow-wrap:anywhere}
     end = 0; left = len * 60; clearInterval(timer);
     if (mode === 'focus') { done.n++; store.set('done', done); }
     store.set('end', 0); store.set('left', left); show();
-    if (quiet) return;
+    if (quiet || DEMO) return;
     chime();
     try { if (Notification.permission === 'granted') new Notification(mode === 'focus' ? 'Focus session done' : 'Break over', { body: mode === 'focus' ? 'Nice. Take a short break.' : 'Back to it.' }); } catch (e) {}
   }
   function chime() { try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(.2, a.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + 1.2); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 1.2); } catch (e) {} }
   $('go').onclick = () => {
     if (end) { left = Math.max(0, (end - Date.now()) / 1000); end = 0; clearInterval(timer); }
-    else { end = Date.now() + left * 1000; run(); try { if (Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }
+    else { end = Date.now() + left * 1000; run(); try { if (!DEMO && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }
     store.set('end', end); store.set('left', left); show();
   };
   $('reset').onclick = () => { end = 0; left = len * 60; clearInterval(timer); store.set('end', 0); store.set('left', left); show(); };
@@ -332,6 +339,15 @@ li span{overflow-wrap:anywhere}
   $('add').onsubmit = e => { e.preventDefault(); const v = $('task').value.trim(); if (!v) return; tasks.push({ text: v, done: false }); $('task').value = ''; $('add').classList.remove('has'); save(); };
   $('clear').onclick = () => { tasks = tasks.filter(t => !t.done); save(); };
   drawTasks();
+
+  /* ---------- demo: a short loop for the preview on prasanna.lol ---------- */
+  if (DEMO) {
+    document.documentElement.classList.add('demo');
+    $('go').onclick();                                            // the focus timer is running
+    const order = ['night', 'day', 'afternoon', 'evening']; let n = 0;
+    setInterval(() => { n = (n + 1) % order.length; pick = order[n]; paint(); }, 3200);
+    setInterval(() => { tasks[1].done = !tasks[1].done; save(); }, 4100);   // a task gets ticked, then unticked
+  }
 })();
 </script>
 </body>
