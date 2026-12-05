@@ -416,6 +416,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 /* Writing */
 #writing[hidden],#gallery[hidden]{display:none}
+.dayw{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center}
+.dayw .ctas{margin-top:28px}
+.dayhint{margin-top:14px;font-size:13px;color:var(--mute)}
+.dayimg{width:100%;max-width:360px;justify-self:center;border-radius:28px;box-shadow:0 30px 80px rgba(80,110,255,.18),0 0 0 1px var(--line)}
+@media(max-width:900px){.dayw{grid-template-columns:1fr;gap:36px}}
 .ghcard{margin-top:56px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px}
 .ghstats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:26px}
 .ghstats b{display:block;font-size:40px;font-weight:600;letter-spacing:-.03em;color:var(--ink)}.ghstats span{font-size:13px;color:var(--mute)}
@@ -985,6 +990,20 @@ footer.pf .wrap{position:relative;z-index:2}
     </div>
   </div>
 </section>
+<section id="day">
+  <div class="wrap">
+    <div class="dayw">
+      <div>
+        <div class="kick rv">Free download</div>
+        <h2 class="rv">Day. <span class="g">I made a widget for my own desk.</span></h2>
+        <p class="sub rv">Time, today's weather, a focus timer and a to-do list, on one small card. It changes with the sky through the day. No account, nothing tracked, everything stays on your device.</p>
+        <div class="ctas rv"><a class="btn w" href="/widget/" target="_blank" rel="noopener">Get Day, it's free</a></div>
+        <p class="dayhint rv">Works on Windows, Mac, Android and iPhone. Open it and hit Install.</p>
+      </div>
+      <img class="dayimg rv" src="/widget/preview.jpg" alt="The Day widget: time, weather, a focus timer and a to-do list on a night sky" width="460" height="860" loading="lazy">
+    </div>
+  </div>
+</section>
 <section id="writing" hidden>
   <div class="wrap">
     <div class="kick rv">Writing</div>
@@ -1057,7 +1076,7 @@ footer.pf .wrap{position:relative;z-index:2}
 <footer class="pf"><div class="wrap">
   <div class="pftop">
     <div class="pfbrand"><a href="#" class="pfme"><img src="/prasanna.jpg" alt="">Prasanna Bhatkar</a><p>I price risk nobody has priced yet. Building Moluscca from Bengaluru.</p><a class="pfcall" href="https://cal.com/moluscca-support-rc4jcj/30min" target="_blank" rel="noopener">Book a call</a></div>
-    <nav class="pfcol" aria-label="On this page"><h3>On this page</h3><a href="#building">Building</a><a href="#work">Work</a><a href="#research">Research</a><a href="#lead">Hobbies</a><a href="#now">Right now</a><a href="#code">Code</a><a href="#play">Games</a><a href="#startups">Directory</a></nav>
+    <nav class="pfcol" aria-label="On this page"><h3>On this page</h3><a href="#building">Building</a><a href="#work">Work</a><a href="#research">Research</a><a href="#lead">Hobbies</a><a href="#now">Right now</a><a href="#code">Code</a><a href="#day">Day widget</a><a href="#play">Games</a><a href="#startups">Directory</a></nav>
     <nav class="pfcol" aria-label="Moluscca"><h3>Moluscca</h3><a href="https://www.moluscca.com" target="_blank" rel="noopener">moluscca.com</a><a href="https://templates.moluscca.com" target="_blank" rel="noopener">Templates</a><a href="https://api.moluscca.com" target="_blank" rel="noopener">API</a><a href="https://www.moluscca.com/products" target="_blank" rel="noopener">Quant Risk Dashboard</a></nav>
     <nav class="pfcol" aria-label="Work"><h3>Work</h3><a href="https://dodopayments.com/" target="_blank" rel="noopener">Dodo Payments</a><a href="https://climeta.ai/" target="_blank" rel="noopener">Climeta</a></nav>
     <nav class="pfcol" aria-label="Elsewhere"><h3>Elsewhere</h3><a href="https://www.linkedin.com/in/prasanna-bhatkar-/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/Exolotis" target="_blank" rel="noopener">GitHub</a><a href="https://www.instagram.com/prasanna_bhatkar/" target="_blank" rel="noopener">Instagram</a><a href="https://www.youtube.com/@exolotis" target="_blank" rel="noopener">YouTube</a><a href="https://x.com/MolusccaRisk" target="_blank" rel="noopener">X</a></nav>

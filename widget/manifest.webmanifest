@@ -1,0 +1,16 @@
+{
+  "name": "Day",
+  "short_name": "Day",
+  "description": "Your day on one small card: time, weather, a focus timer and a to-do list. Saved on your device only.",
+  "id": "/widget/",
+  "start_url": "/widget/",
+  "scope": "/widget/",
+  "display": "standalone",
+  "background_color": "#05070d",
+  "theme_color": "#05070d",
+  "icons": [
+    { "src": "/widget/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/widget/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/widget/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
